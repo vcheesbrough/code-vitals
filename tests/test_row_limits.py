@@ -126,7 +126,10 @@ def test_the_collector_counts_what_superset_would_as_the_writer(db: str) -> None
                 continue
             dataset = DATASETS[data["dataset_uuid"]]
             source = importer.count_source(dataset["sql"], dataset["table_name"])
-            sql = importer.row_count_sql(data["params"], source, {})
+            expressions = {
+                c["column_name"]: c["expression"] for c in dataset["columns"] if c.get("expression")
+            }
+            sql = importer.row_count_sql(data["params"], source, expressions)
             assert conn.execute(sql).fetchone() == (by_file[file],), file
     # tests/test_superset_row_limits.py's seed counts: bored at five moments,
     # v-note at four.

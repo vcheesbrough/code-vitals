@@ -382,7 +382,9 @@ per function, test share of lines). Every over-time chart has a point per
 commit at its commit time (no time grain); snapshots are drawn as steps.
 Size (lines) and total complexity are each drawn twice, side by side: by area
 (stacked, over the repos selected) and by repo (a line per repo, over the
-areas selected).
+areas selected). A third, Size by language, stacks tokei's code lines by
+language (the `language` column: the facet of `lines_of_code`), over the repos
+and areas selected; it needs no new measure, so no repo is re-measured.
 Filters: Repo, Area, Commit time (a time range on `committed_at`) and Iteration
 apply to every chart whose dataset has the column, except Area on the test
 share (a ratio across areas); Commit picks the moment of the Hotspots table

@@ -377,6 +377,7 @@ def test_over_time_charts_have_a_point_per_commit() -> None:
         "functions_over_10_by_repo.yaml",
         "operations_by_kind.yaml",
         "size_by_area.yaml",
+        "size_by_language.yaml",
         "size_by_repo.yaml",
         "tile_complexity_per_1000.yaml",
         "tile_lines.yaml",
@@ -630,3 +631,33 @@ def test_read_bundle_needs_exactly_the_code_vitals_database(
         (tmp_path / "databases" / extra).write_text("database_name: other\n")
     with pytest.raises(ValueError, match=r"exactly databases/code-vitals\.yaml"):
         importer.read_bundle(tmp_path)
+
+
+def test_size_by_language_is_tokei_code_lines_by_language() -> None:
+    # Card #655: the code lines of every language tokei recognises, stacked over
+    # the repos and areas selected. The facet of lines_of_code is the language,
+    # so no measure changes and nothing is re-measured.
+    chart = FILES["charts/size_by_language.yaml"]
+    area = FILES["charts/size_by_area.yaml"]
+    assert chart["dataset_uuid"] == area["dataset_uuid"] == _dataset("commit_snapshot")["uuid"]
+    assert chart["viz_type"] == area["viz_type"] == "echarts_area"
+    assert chart["params"]["metrics"] == ["code_lines"]
+    assert chart["params"]["groupby"] == ["language"]
+    for key in ["x_axis", "y_axis_format", "row_limit", "seriesType", "stack"]:
+        assert chart["params"][key] == area["params"][key], key
+    # Area's filters, plus: only the rows that have a language. (No filter on
+    # measure itself: test_no_chart_filters_on_measure.)
+    filters = chart["params"]["adhoc_filters"]
+    assert filters[:1] == area["params"]["adhoc_filters"]
+    (only_languages,) = filters[1:]
+    assert (only_languages["subject"], only_languages["operator"]) == ("language", "IS NOT NULL")
+    dataset = _dataset("commit_snapshot")
+    metrics = {m["metric_name"]: m["expression"] for m in dataset["metrics"]}
+    assert "measure = 'lines_of_code'" in metrics["code_lines"]
+    (language,) = [c for c in dataset["columns"] if c["column_name"] == "language"]
+    assert language["expression"] == "CASE WHEN measure = 'lines_of_code' THEN facet END"
+    assert POSITION[_row_of("size_by_language")]["children"] == ["CHART-size_by_language"]
+    # Every dashboard filter but Commit reaches it.
+    chart_id = _chart_id("size_by_language")
+    for name, data in FILTERS.items():
+        assert (chart_id in data["scope"]["excluded"]) == (name == "Commit"), name

@@ -19,6 +19,7 @@ position:
     - ROW-health
     - HEADER-size
     - ROW-size
+    - ROW-size-language
     - ROW-complexity-totals
     - ROW-complexity
     - HEADER-change
@@ -187,6 +188,30 @@ position:
     - ROOT_ID
     - GRID_ID
     - ROW-size
+    type: CHART
+  ROW-size-language:
+    children:
+    - CHART-size_by_language
+    id: ROW-size-language
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-size_by_language:
+    children: []
+    id: CHART-size_by_language
+    meta:
+      chartId: 19
+      height: 50
+      sliceName: Size by language
+      uuid: 8b3789a4-91b6-5aa2-8ac5-51d344cda5d4
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-size-language
     type: CHART
   ROW-complexity-totals:
     children:
@@ -625,6 +650,7 @@ metadata:
       - 15
       - 17
       - 18
+      - 19
     type: NATIVE_FILTER
     sortMetric: latest_commit_at
     requiredFirst: true

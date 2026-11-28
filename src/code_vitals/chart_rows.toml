@@ -156,6 +156,13 @@ limit = 50000
 count = "SELECT count(*) AS n FROM (SELECT 1 FROM d GROUP BY \"committed_at\", \"area\") AS g"
 
 [[charts]]
+file = "size_by_language.yaml"
+name = "Size by language"
+dataset = "commit_snapshot"
+limit = 50000
+count = "SELECT count(*) AS n FROM (SELECT 1 FROM d WHERE (CASE WHEN measure = 'lines_of_code' THEN facet END) IS NOT NULL GROUP BY \"committed_at\", (CASE WHEN measure = 'lines_of_code' THEN facet END)) AS g"
+
+[[charts]]
 file = "size_by_repo.yaml"
 name = "Size by repo"
 dataset = "commit_snapshot"

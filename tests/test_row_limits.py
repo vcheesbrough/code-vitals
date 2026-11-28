@@ -25,7 +25,7 @@ from .conftest import TEST_PASSWORDS, role_url
 from .gitfixture import FixtureRepo, three_commit_history
 from .test_collect import FIXTURE_SETTINGS, ONLY_FILES
 from .test_superset_dashboard import CHARTS, CONTENTS, DATASETS, ROOT, importer
-from .test_superset_datasets import _seed
+from .test_superset_datasets import _seed, _seed_languages
 
 MANIFEST = ROOT / "src" / "code_vitals" / "chart_rows.toml"
 
@@ -115,6 +115,7 @@ def db(fresh_db: str) -> Iterator[str]:
 
 def test_the_collector_counts_what_superset_would_as_the_writer(db: str) -> None:
     _seed(db)
+    _seed_languages(db)
     manifest = row_limits.load_manifest()
     counts = row_limits.count_rows(role_url(db, "code_vitals_writer"), manifest)
     by_file = {c.chart.file: c.rows for c in counts}
@@ -126,11 +127,16 @@ def test_the_collector_counts_what_superset_would_as_the_writer(db: str) -> None
                 continue
             dataset = DATASETS[data["dataset_uuid"]]
             source = importer.count_source(dataset["sql"], dataset["table_name"])
-            sql = importer.row_count_sql(data["params"], source, {})
+            expressions = {
+                c["column_name"]: c["expression"] for c in dataset["columns"] if c.get("expression")
+            }
+            sql = importer.row_count_sql(data["params"], source, expressions)
             assert conn.execute(sql).fetchone() == (by_file[file],), file
     # tests/test_superset_row_limits.py's seed counts: bored at five moments,
     # v-note at four.
     assert by_file["size_by_repo.yaml"] == 9
+    # Card #655: Markdown at four moments, Rust at five.
+    assert by_file["size_by_language.yaml"] == 9
 
 
 @pytest.fixture

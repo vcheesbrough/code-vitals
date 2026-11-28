@@ -177,3 +177,61 @@ def test_size_by_repo_is_each_repos_lines_over_the_areas_selected(db: str) -> No
         ("04:00", "bored", 120),
         ("05:00", "bored", 130),
     ]
+
+
+def _seed_languages(url: str) -> None:
+    """tokei's code lines too: Rust for the server and web areas, Markdown for tests,
+    each the area's nloc (the language is the measurement's facet)."""
+    languages = {"server": ("Rust", 1), "tests": ("Markdown", 2), "web": ("Rust", 3)}
+    with psycopg.connect(url) as conn:
+        conn.execute(
+            "INSERT INTO measure (id, name, version, unit, kind, definition, recomputable, status)"
+            " VALUES (3, 'lines_of_code', 1, 'lines', 'snapshot', 'v1', true, 'complete')"
+        )
+        for commit_id, _repo, _at, _iteration, nloc in COMMITS:
+            for area, value in nloc.items():
+                language, area_id = languages[area]
+                conn.execute(
+                    "INSERT INTO measurement (commit_id, measure_id, area_id, facet, value)"
+                    " VALUES (%s, 3, %s, %s, %s)",
+                    (commit_id, area_id, language, value),
+                )
+
+
+def _language_query(where: str = "") -> str:
+    """Size by language's query: the language column's expression and the
+    code_lines metric's, over the commit_snapshot, as the bundle defines them."""
+    dataset = yaml.safe_load((DATASETS / "code-vitals" / "commit_snapshot.yaml").read_text())
+    (language,) = [c["expression"] for c in dataset["columns"] if c["column_name"] == "language"]
+    (lines,) = [m["expression"] for m in dataset["metrics"] if m["metric_name"] == "code_lines"]
+    return (
+        f"SELECT to_char(committed_at AT TIME ZONE 'UTC', 'HH24:MI'), {language}, {lines}"
+        f" FROM ({_sql('commit_snapshot')}) AS d WHERE ({language}) IS NOT NULL {where}"
+        " GROUP BY 1, 2 ORDER BY 1, 2"
+    )
+
+
+def test_size_by_language_is_each_languages_code_lines_over_the_repos_selected(db: str) -> None:
+    # Card #655: the repos' tokei code lines at each moment, summed per language;
+    # the nloc rows have no language and so no series.
+    _seed(db)
+    _seed_languages(db)
+    assert _read(db, _language_query()) == [
+        ("01:00", "Markdown", 10),
+        ("01:00", "Rust", 100),
+        ("02:00", "Markdown", 10),
+        ("02:00", "Rust", 150),
+        ("03:00", "Markdown", 20),
+        ("03:00", "Rust", 170),
+        ("04:00", "Markdown", 20),
+        ("04:00", "Rust", 160),
+        ("05:00", "Rust", 170),
+    ]
+    # The Area filter narrows the sum to the areas it selects.
+    assert _read(db, _language_query("AND area IN ('server')")) == [
+        ("01:00", "Rust", 100),
+        ("02:00", "Rust", 100),
+        ("03:00", "Rust", 120),
+        ("04:00", "Rust", 120),
+        ("05:00", "Rust", 130),
+    ]

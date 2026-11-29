@@ -21,7 +21,6 @@ Cross-repo rules change in `agent-shared`, not here.
 | **Remote / `gh` repo** | `vcheesbrough/code-vitals` |
 | **Trunk** | `main` |
 | **Kanban board** | `https://bored.desync.link/boards/code-vitals` |
-| **Phase** | pre-MVP — iteration semver is `0.N.P` (baseline §2), version in `pyproject.toml` once it exists |
 
 **What it is:** a collector (Python + lizard + tokei, shipped as a container
 image in zot) that records measures of each project's code at every trunk
@@ -71,7 +70,7 @@ After initialization, follow the baseline feature-branch workflow (§2–§3).
 The release flow is **bored's**, ported (its `.woodpecker/build.yml` and
 `scripts/`, card #461 there); see README § Versioning. In short:
 
-- **Minor `N` = iteration number**; `pyproject.toml` holds `0.N.0` and stays
+- `pyproject.toml` holds the iteration's `MAJOR.MINOR.0` and stays
   there for the whole iteration. **The patch is not bumped by hand** — CI sets
   it to the Woodpecker number of the push pipeline that built the image
   (`scripts/compute-release-tag.sh`), so versions are sparse (`0.1.12`,
